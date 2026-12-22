@@ -15,6 +15,7 @@ public partial class SyncWizardWindow : Window
     public SyncWizardWindow(MainViewModel mainVm)
     {
         InitializeComponent();
+        Services.GlassWindow.Attach(this);
         _mainVm = mainVm;
 
         MicCombo.ItemsSource = _mainVm.CaptureDevices;
@@ -27,7 +28,7 @@ public partial class SyncWizardWindow : Window
     {
         if (MicCombo.SelectedItem is AudioDeviceInfo mic && (mic.IsBluetooth || mic.IsLikelyHandsFree))
         {
-            MicWarning.Text = "Warning: Bluetooth/HFP mic selected! Opening it drops stereo headphones to mono call mode. Pick your built-in laptop mic instead.";
+            MicWarning.Text = "This is a Bluetooth microphone. Using it drops your earpieces to call quality, so pick your laptop's built-in one.";
             MicWarning.Visibility = Visibility.Visible;
         }
         else
@@ -46,7 +47,7 @@ public partial class SyncWizardWindow : Window
 
         if (_mainVm.SelectedDeviceA is null || _mainVm.SelectedDeviceB is null || MicCombo.SelectedItem is not AudioDeviceInfo mic)
         {
-            ResultBanner.Text = "Please select Earpiece A, Earpiece B, and a microphone.";
+            ShowResult("Choose Earpiece A, Earpiece B and a microphone first.", "WarningBrush");
             return;
         }
 
@@ -54,6 +55,7 @@ public partial class SyncWizardWindow : Window
         _running = true;
         _cts = new CancellationTokenSource();
         StartBtn.Content = "Stop";
+        ResultBanner.Visibility = Visibility.Collapsed;
         CancelBtn.IsEnabled = false;
         MicCombo.IsEnabled = false;
 
@@ -69,18 +71,18 @@ public partial class SyncWizardWindow : Window
             {
                 StageLabel.Text = p.Stage switch
                 {
-                    CalibrationStage.MeasuringNoise => "Step 1/3 — Noise Floor Check",
-                    CalibrationStage.MeasuringDeviceA => "Step 2/3 — Measuring Earpiece A",
-                    CalibrationStage.MeasuringDeviceB => "Step 3/3 — Measuring Earpiece B",
-                    CalibrationStage.Computing => "Computing exact alignment…",
-                    CalibrationStage.Completed => "Calibration Complete!",
-                    CalibrationStage.Failed => "Calibration Needs Retry",
+                    CalibrationStage.MeasuringNoise => "Step 1 of 3: listening to the room",
+                    CalibrationStage.MeasuringDeviceA => "Step 2 of 3: Earpiece A",
+                    CalibrationStage.MeasuringDeviceB => "Step 3 of 3: Earpiece B",
+                    CalibrationStage.Computing => "Working out the delay",
+                    CalibrationStage.Completed => "In sync",
+                    CalibrationStage.Failed => "That didn't work",
                     _ => "Calibrating…"
                 };
                 StatusDetail.Text = p.Message;
                 SyncProgress.Value = p.ProgressFraction * 100.0;
-                MetricsText.Text = $"Noise floor: {p.AmbientNoiseDb:F1} dBFS" +
-                    (p.LastSnrDb > 0 ? $"  •  Last chirp SNR: {p.LastSnrDb:F1} dB" : string.Empty);
+                MetricsText.Text = $"Room noise {p.AmbientNoiseDb:F1} dBFS" +
+                    (p.LastSnrDb > 0 ? $", signal {p.LastSnrDb:F1} dB" : string.Empty);
             });
 
             var result = await runner.RunCalibrationAsync(
@@ -94,28 +96,24 @@ public partial class SyncWizardWindow : Window
             if (result.Success)
             {
                 _mainVm.ApplySyncResult(result);
-                ResultBanner.Foreground = (System.Windows.Media.Brush)FindResource("SuccessBrush");
-                ResultBanner.Text =
+                ShowResult(
                     $"{result.Message}\n" +
                     $"Arrival A: {result.ArrivalAMs:F1} ms (SNR {result.SnrADb:F1} dB, {result.ValidTrialsA} trials)  |  " +
-                    $"Arrival B: {result.ArrivalBMs:F1} ms (SNR {result.SnrBDb:F1} dB, {result.ValidTrialsB} trials)";
+                    $"Arrival B: {result.ArrivalBMs:F1} ms (SNR {result.SnrBDb:F1} dB, {result.ValidTrialsB} trials)", "SuccessBrush");
             }
             else
             {
-                ResultBanner.Foreground = (System.Windows.Media.Brush)FindResource("WarningBrush");
-                ResultBanner.Text = result.Message;
+                ShowResult(result.Message, "WarningBrush");
             }
         }
         catch (OperationCanceledException)
         {
             StageLabel.Text = "Cancelled";
-            ResultBanner.Text = "Calibration cancelled.";
         }
         catch (Exception ex)
         {
             StageLabel.Text = "Error";
-            ResultBanner.Foreground = (System.Windows.Media.Brush)FindResource("DangerBrush");
-            ResultBanner.Text = ex.Message;
+            ShowResult(ex.Message, "DangerBrush");
         }
         finally
         {
@@ -129,6 +127,13 @@ public partial class SyncWizardWindow : Window
             CancelBtn.IsEnabled = true;
             MicCombo.IsEnabled = true;
         }
+    }
+
+    private void ShowResult(string message, string brushKey)
+    {
+        ResultBanner.SetResourceReference(System.Windows.Controls.TextBlock.ForegroundProperty, brushKey);
+        ResultBanner.Text = message;
+        ResultBanner.Visibility = Visibility.Visible;
     }
 
     private void OnCloseClick(object sender, RoutedEventArgs e)

@@ -14,6 +14,12 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <!-- WinForms is only used for the tray icon; its names clash with WPF -->
+    <Using Remove="System.Windows.Forms" />
+    <Using Remove="System.Drawing" />
+  </ItemGroup>
+
+  <ItemGroup>
     <Resource Include="Assets\nirsync.png" />
     <Resource Include="Assets\nirsync.ico" />
   </ItemGroup>

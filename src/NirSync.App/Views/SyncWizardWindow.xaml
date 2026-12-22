@@ -1,59 +1,38 @@
 <Window x:Class="NirSync.App.Views.SyncWizardWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="NirSync — Guided Auto-Sync Wizard"
+        Title="Auto-Sync"
         Icon="pack://application:,,,/Assets/nirsync.ico"
-        Width="520" Height="460"
-        ResizeMode="NoResize"
-        WindowStartupLocation="CenterOwner"
-        Background="{StaticResource BgBrush}"
-        Foreground="{StaticResource TextPrimaryBrush}"
-        FontFamily="Segoe UI Variable Text, Segoe UI">
-    <Grid Margin="24">
-        <Grid.RowDefinitions>
-            <RowDefinition Height="Auto"/>
-            <RowDefinition Height="Auto"/>
-            <RowDefinition Height="Auto"/>
-            <RowDefinition Height="*"/>
-            <RowDefinition Height="Auto"/>
-        </Grid.RowDefinitions>
+        Style="{StaticResource GlassWindow}"
+        Width="500" SizeToContent="Height" ResizeMode="NoResize" ShowInTaskbar="False"
+        WindowStartupLocation="CenterOwner">
+    <StackPanel Margin="28,14,28,24">
+        <TextBlock Text="Auto-Sync" FontFamily="{StaticResource DisplayFont}" FontSize="24" FontWeight="SemiBold" Margin="0,24,0,4"/>
+        <TextBlock Text="Plays a short sound on each earpiece and times it with your laptop's microphone."
+                   Style="{StaticResource Body}" Foreground="{DynamicResource InkSecondaryBrush}" TextWrapping="Wrap" Margin="0,0,0,20"/>
 
-        <StackPanel Grid.Row="0" Margin="0,0,0,16">
-            <TextBlock Text="Auto-Sync Wizard" FontSize="20" FontWeight="Bold"/>
-            <TextBlock Text="Plays Hann-windowed log chirps on each earpiece one at a time and aligns them via your laptop mic."
-                       FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap" Margin="0,4,0,0"/>
-        </StackPanel>
+        <TextBlock Text="Microphone" Style="{StaticResource Body}" FontWeight="SemiBold" Margin="0,0,0,8"/>
+        <ComboBox x:Name="MicCombo" Style="{StaticResource DevicePicker}" AutomationProperties.Name="Microphone"/>
+        <TextBlock x:Name="MicWarning" Style="{StaticResource Caption}" Foreground="{DynamicResource WarningBrush}"
+                   TextWrapping="Wrap" Margin="0,8,0,0" Visibility="Collapsed"/>
 
-        <Border Grid.Row="1" Style="{StaticResource Card}" Margin="0,0,0,14" Padding="14">
+        <Border Style="{StaticResource GlassPane}" Margin="0,18,0,18" Padding="18,16">
             <StackPanel>
-                <TextBlock Text="LAPTOP MICROPHONE (DO NOT PICK BLUETOOTH MIC)" Style="{StaticResource SectionLabel}" Margin="0,0,0,6"/>
-                <ComboBox x:Name="MicCombo" DisplayMemberPath="DisplayName"/>
-                <TextBlock x:Name="MicWarning" Margin="0,6,0,0" FontSize="11.5"
-                           Foreground="{StaticResource WarningBrush}" TextWrapping="Wrap" Visibility="Collapsed"/>
+                <TextBlock x:Name="StageLabel" Text="Before you start" Style="{StaticResource Heading}"/>
+                <TextBlock x:Name="StatusDetail" Style="{StaticResource Body}" Foreground="{DynamicResource InkSecondaryBrush}"
+                           Text="Keep the room quiet and hold Earpiece A next to the microphone. You'll be told when to switch to Earpiece B."
+                           TextWrapping="Wrap" LineHeight="19" MinHeight="38" Margin="0,4,0,14" AutomationProperties.LiveSetting="Polite"/>
+                <ProgressBar x:Name="SyncProgress" Style="{StaticResource ProgressLine}" AutomationProperties.Name="Progress"/>
+                <TextBlock x:Name="MetricsText" Style="{StaticResource Caption}" Margin="0,10,0,0" MinHeight="16"/>
+                <TextBlock x:Name="ResultBanner" Style="{StaticResource Body}" TextWrapping="Wrap" Margin="0,8,0,0"
+                           Visibility="Collapsed" AutomationProperties.LiveSetting="Assertive"/>
             </StackPanel>
         </Border>
 
-        <Border Grid.Row="2" Style="{StaticResource Card}" Margin="0,0,0,14" Padding="14">
-            <StackPanel>
-                <TextBlock x:Name="StageLabel" Text="Ready to calibrate" FontSize="14.5" FontWeight="SemiBold"/>
-                <TextBlock x:Name="StatusDetail" Text="1. Keep the room quiet.  2. Hold Earpiece A near the laptop mic.  3. Switch to Earpiece B when prompted."
-                           FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap" Margin="0,4,0,10"/>
-                <ProgressBar x:Name="SyncProgress" Style="{StaticResource MeterBar}" Height="10" Foreground="{StaticResource AccentBrush}"/>
-                <TextBlock x:Name="MetricsText" FontSize="11.5" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,8,0,0"/>
-            </StackPanel>
-        </Border>
-
-        <Border Grid.Row="3" Background="#0E141C" BorderBrush="{StaticResource BorderBrushSubtle}"
-                BorderThickness="1" CornerRadius="10" Padding="12" Margin="0,0,0,14">
-            <TextBlock x:Name="ResultBanner" Text="Click 'Start Calibration' when both earpieces are powered on and within reach."
-                       FontSize="12.5" Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap" VerticalAlignment="Center"/>
-        </Border>
-
-        <StackPanel Grid.Row="4" Orientation="Horizontal" HorizontalAlignment="Right">
-            <Button x:Name="CancelBtn" Content="Close" Style="{StaticResource SecondaryButton}"
-                    Click="OnCloseClick" Margin="0,0,10,0"/>
-            <Button x:Name="StartBtn" Content="Start Calibration" Style="{StaticResource PrimaryButton}"
-                    Click="OnStartClick"/>
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+            <Button x:Name="CancelBtn" Content="Close" Style="{StaticResource PlainButton}" MinWidth="88"
+                    Click="OnCloseClick" IsCancel="True" Margin="0,0,8,0"/>
+            <Button x:Name="StartBtn" Content="Start" Style="{StaticResource ActionButton}" MinWidth="104" Click="OnStartClick"/>
         </StackPanel>
-    </Grid>
+    </StackPanel>
 </Window>
