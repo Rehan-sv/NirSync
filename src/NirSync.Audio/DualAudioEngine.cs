@@ -119,8 +119,8 @@ public sealed class DualAudioEngine : IAudioEngine
                 var devB = _enumerator.GetDevice(deviceBId);
 
                 _capture = useLoopbackCapture
-                    ? new WasapiLoopbackCapture(captureDevice)
-                    : new WasapiCapture(captureDevice);
+                    ? new EventLoopbackCapture(captureDevice)
+                    : new WasapiCapture(captureDevice, useEventSync: true);
 
                 // Prevent screeching loopback feedback if capture source equals one of the target outputs
                 _bypassBranchA = useLoopbackCapture && string.Equals(captureDeviceId, deviceAId, StringComparison.OrdinalIgnoreCase);
@@ -224,8 +224,8 @@ public sealed class DualAudioEngine : IAudioEngine
         }
 
         var span = _stereoScratch.AsSpan(0, stereoCount);
-        if (!_bypassBranchA) _branchA?.RingBuffer.Write(span);
-        if (!_bypassBranchB) _branchB?.RingBuffer.Write(span);
+        if (!_bypassBranchA) _branchA?.Write(span);
+        if (!_bypassBranchB) _branchB?.Write(span);
     }
 
     private static int ConvertToFloat(byte[] buffer, int bytesRecorded, WaveFormat format, ref float[] target)
@@ -293,8 +293,8 @@ public sealed class DualAudioEngine : IAudioEngine
             TotalAddedLatencyMs: addedLatency,
             BufferFillPercentA: branchA.RingBuffer.FillPercent,
             BufferFillPercentB: branchB.RingBuffer.FillPercent,
-            UnderrunsA: branchA.RingBuffer.Underruns,
-            UnderrunsB: branchB.RingBuffer.Underruns));
+            UnderrunsA: branchA.Dropouts,
+            UnderrunsB: branchB.Dropouts));
     }
 
     private void StopInternal()
@@ -334,6 +334,10 @@ public sealed class DualAudioEngine : IAudioEngine
 
     private sealed class OutputBranch : IDisposable
     {
+        private const double MinReserveMs = 30;
+        private const double ReserveShareOfLatency = 2.0 / 3;
+
+        private readonly SteadyReader _reader;
         private readonly WasapiOut _output;
         private readonly BranchSampleProvider _sampleProvider;
 
@@ -353,11 +357,10 @@ public sealed class DualAudioEngine : IAudioEngine
             RingBuffer = new LockFreeRingBuffer(ringSamples);
             DelayLine = new DelayLineBuffer(sourceSampleRate, 2, maxDelayMs: 1500.0);
 
-            // Pre-buffer one latency window of silence so WASAPI pulls smoothly with minimal underruns
-            var prefillSamples = Math.Max(1920, sourceSampleRate * 2 * latencyMs / 1000);
-            RingBuffer.Write(new float[prefillSamples]);
+            // Both earpieces hold the same reserve, so they stay in step with each other
+            _reader = new SteadyReader(RingBuffer, sourceSampleRate, Math.Max(MinReserveMs, latencyMs * ReserveShareOfLatency));
 
-            _sampleProvider = new BranchSampleProvider(sourceSampleRate, RingBuffer, DelayLine);
+            _sampleProvider = new BranchSampleProvider(sourceSampleRate, _reader, DelayLine);
             ISampleProvider pipeline = _sampleProvider;
 
             var targetRate = sourceSampleRate;
@@ -373,6 +376,8 @@ public sealed class DualAudioEngine : IAudioEngine
             _output.Init(pipeline);
         }
 
+        public long Dropouts => _reader.Dropouts;
+        public void Write(ReadOnlySpan<float> samples) => _reader.Write(samples);
         public void Start() => _output.Play();
         public float ConsumePeak() => _sampleProvider.ConsumePeak();
         public float ConsumeRms() => _sampleProvider.ConsumeRms();
@@ -387,7 +392,7 @@ public sealed class DualAudioEngine : IAudioEngine
 
     private sealed class BranchSampleProvider : ISampleProvider, IDisposable
     {
-        private readonly LockFreeRingBuffer _ring;
+        private readonly SteadyReader _reader;
         private readonly DelayLineBuffer _delay;
         private float _peak;
         private float _rms;
@@ -399,10 +404,10 @@ public sealed class DualAudioEngine : IAudioEngine
         public bool Muted { get; set; }
         public float Balance { get; set; }
 
-        public BranchSampleProvider(int sampleRate, LockFreeRingBuffer ring, DelayLineBuffer delay)
+        public BranchSampleProvider(int sampleRate, SteadyReader reader, DelayLineBuffer delay)
         {
             WaveFormat = WaveFormat.CreateIeeeFloatWaveFormat(sampleRate, 2);
-            _ring = ring;
+            _reader = reader;
             _delay = delay;
         }
 
@@ -418,7 +423,7 @@ public sealed class DualAudioEngine : IAudioEngine
             }
 
             var span = buffer.AsSpan(offset, count);
-            _ring.Read(span);
+            _reader.Read(span);
             _delay.ProcessInPlace(span, count);
 
             var gain = Muted ? 0f : Volume;

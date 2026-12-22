@@ -6,12 +6,12 @@
 
 [Setup]
 AppName=NirSync
-AppVersion=0.5.1
+AppVersion=0.5.2
 AppPublisher=NirSync Contributors
 DefaultDirName={autopf}\NirSync
 DefaultGroupName=NirSync
 OutputDir=output
-OutputBaseFilename=NirSync-Setup-0.5.1
+OutputBaseFilename=NirSync-Setup-0.5.2
 SetupIconFile=..\src\NirSync.App\Assets\nirsync.ico
 Compression=lzma2
 SolidCompression=yes
