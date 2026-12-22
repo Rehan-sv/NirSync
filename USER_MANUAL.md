@@ -1,4 +1,4 @@
-# NirSync User Manual (v0.4.0)
+# NirSync User Manual (v0.5.0)
 
 Welcome to **NirSync**! This manual walks you through installing, setting up, syncing two wireless earpieces, saving profiles, and fixing common issues.
 
@@ -34,14 +34,14 @@ Welcome to **NirSync**! This manual walks you through installing, setting up, sy
 ## 2. How to Install & Open NirSync
 
 ### A. Installer (Recommended)
-1. Double-click **`NirSync-Setup-0.4.0.exe`**.
+1. Double-click **`NirSync-Setup-0.5.0.exe`**.
 2. Leave **Create a desktop shortcut** checked and click **Next → Install**.
 3. Open **NirSync** anytime from:
    - Your **Desktop shortcut**, or
    - **Start Menu → NirSync** *(also includes **NirSync Hardware Probe**)*.
 
 ### B. Portable (No Install)
-1. Extract **`NirSync-Portable-0.4.0.zip`** anywhere on your PC.
+1. Extract **`NirSync-Portable-0.5.0.zip`** anywhere on your PC.
 2. Double-click **`app\NirSync.exe`**.
 
 ### C. Developer Build (From Source)
