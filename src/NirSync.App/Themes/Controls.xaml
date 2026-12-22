@@ -192,6 +192,33 @@
     </Style>
 
     <!-- ===== Device picker ===== -->
+    <!-- A label with an on/off switch at the right -->
+    <Style x:Key="Switch" TargetType="CheckBox">
+        <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}"/>
+        <Setter Property="Foreground" Value="{DynamicResource InkBrush}"/>
+        <Setter Property="FontWeight" Value="SemiBold"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="CheckBox">
+                    <DockPanel Background="Transparent">
+                        <Border x:Name="Track" DockPanel.Dock="Right" Width="38" Height="22" CornerRadius="11"
+                                Background="{DynamicResource InkTertiaryBrush}">
+                            <Ellipse x:Name="Knob" Width="18" Height="18" Margin="2" HorizontalAlignment="Left"
+                                     Fill="White"/>
+                        </Border>
+                        <ContentPresenter VerticalAlignment="Center"/>
+                    </DockPanel>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsChecked" Value="True">
+                            <Setter TargetName="Track" Property="Background" Value="{DynamicResource ActionBrush}"/>
+                            <Setter TargetName="Knob" Property="HorizontalAlignment" Value="Right"/>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
     <DataTemplate x:Key="DeviceRow">
         <StackPanel>
             <TextBlock Text="{Binding Converter={StaticResource DeviceLabel}}" FontSize="14" FontWeight="SemiBold"

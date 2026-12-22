@@ -16,6 +16,7 @@ public sealed class AppSettings
     public int BufferLatencyMs { get; set; } = 60;
     public int ChirpTrials { get; set; } = 4;
     public bool MinimizeToTray { get; set; } = true;
+    public bool PlayOpeningAnimation { get; set; } = true;
 }
 
 /// <summary>

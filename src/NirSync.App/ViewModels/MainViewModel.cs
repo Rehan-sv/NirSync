@@ -57,6 +57,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     [ObservableProperty] private double _balanceA;
     [ObservableProperty] private double _balanceB;
     [ObservableProperty] private int _bufferLatencyMs = 60;
+    [ObservableProperty] private bool _playOpeningAnimation = true;
 
     // Telemetry
     [ObservableProperty] private double _levelA;
@@ -137,6 +138,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         if (!IsRunning) UpdateAddedLatency();
         QueueSave();
     }
+    partial void OnPlayOpeningAnimationChanged(bool value) => QueueSave();
     partial void OnBalanceAChanged(double value) => _engine.BalanceA = (float)(value / 100.0);
     partial void OnBalanceBChanged(double value) => _engine.BalanceB = (float)(value / 100.0);
     partial void OnSelectedDeviceAChanged(AudioDeviceInfo? value) => OnDeviceSelected(value, ref _wantedAId);
@@ -532,6 +534,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         VolumeA = Math.Clamp(settings.LastVolumeA * 100.0, 0, 150);
         VolumeB = Math.Clamp(settings.LastVolumeB * 100.0, 0, 150);
         BufferLatencyMs = Math.Clamp(settings.BufferLatencyMs, 20, 200);
+        PlayOpeningAnimation = settings.PlayOpeningAnimation;
         _wantedCaptureId = settings.LastCaptureDeviceId;
         _wantedAId = settings.LastDeviceAId;
         _wantedBId = settings.LastDeviceBId;
@@ -570,7 +573,8 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
                 LastDelayBMs = OffsetMs < 0 ? -OffsetMs : 0,
                 LastVolumeA = (float)(VolumeA / 100.0),
                 LastVolumeB = (float)(VolumeB / 100.0),
-                BufferLatencyMs = BufferLatencyMs
+                BufferLatencyMs = BufferLatencyMs,
+                PlayOpeningAnimation = PlayOpeningAnimation
             });
         }
         catch (Exception ex) when (ex is System.IO.IOException or UnauthorizedAccessException)

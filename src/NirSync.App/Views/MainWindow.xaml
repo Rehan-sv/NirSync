@@ -239,6 +239,9 @@
                     <TextBlock Text="Raise it if you hear crackling. Applies the next time you start."
                                Style="{StaticResource Caption}" TextWrapping="Wrap"/>
 
+                    <CheckBox Content="Opening animation" Style="{StaticResource Switch}" Margin="0,16,0,0"
+                              IsChecked="{Binding PlayOpeningAnimation}"/>
+
                     <Rectangle Height="1" Fill="{DynamicResource HairlineBrush}" Margin="0,16"/>
 
                     <Grid>
