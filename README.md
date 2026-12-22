@@ -8,7 +8,7 @@
     <img alt="Platform" src="https://img.shields.io/badge/platform-Windows%2010%2F11%20(x64)-0078D4?style=flat-square" />
     <img alt=".NET 8" src="https://img.shields.io/badge/.NET-8.0-512BD4?style=flat-square" />
     <img alt="Version" src="https://img.shields.io/badge/release-v0.5.3-34D399?style=flat-square" />
-    <img alt="Tests" src="https://img.shields.io/badge/tests-29%20passing-10B981?style=flat-square" />
+    <img alt="Tests" src="https://img.shields.io/badge/tests-48%20passing-10B981?style=flat-square" />
     <img alt="License" src="https://img.shields.io/badge/status-open%20source-5BA4FF?style=flat-square" />
   </p>
 
@@ -137,6 +137,10 @@ Have you tested another laptop + earpiece combo? Click **Settings → Copy diagn
 ---
 
 ## Contributing
+
+**All suggestions are welcome!** Found a bug, have an idea, or want to tell us how your earbuds worked? [Open an issue](https://github.com/Nirlepb/NirSync/issues/new/choose). You don't need to know how to code.
+
+Want to change the code?
 
 1. Check [`MASTER_PLAN.md`](MASTER_PLAN.md) for the roadmap and design notes.
 2. One issue per task, one branch per task, open a Pull Request.
