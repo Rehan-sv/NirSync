@@ -40,6 +40,8 @@ Welcome to **NirSync**! This manual walks you through installing, setting up, sy
    - Your **Desktop shortcut**, or
    - **Start Menu → NirSync** *(also includes **NirSync Hardware Probe**)*.
 
+**If Windows shows "Windows protected your PC":** the installer is not code-signed yet, so SmartScreen does not recognise it. If you downloaded it from the [NirSync Releases page](https://github.com/Nirlepb/NirSync/releases), click **More info**, then **Run anyway**. If your browser holds the download back, choose **Keep** in its downloads list. If the message names a virus or threat, do not run the file; [open an issue](https://github.com/Nirlepb/NirSync/issues) instead.
+
 ### B. Portable (No Install)
 1. Extract **`NirSync-Portable-0.5.0.zip`** anywhere on your PC.
 2. Double-click **`app\NirSync.exe`**.
