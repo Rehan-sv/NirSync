@@ -45,7 +45,7 @@ public sealed class DualAudioEngine : IAudioEngine
         set
         {
             _delayAMs = Math.Clamp(value, 0, 1500);
-            if (_branchA is not null) _branchA.DelayLine.DelayMs = _delayAMs;
+            if (_branchA is { } branch) branch.DelayLine.DelayMs = _delayAMs;
         }
     }
 
@@ -55,44 +55,44 @@ public sealed class DualAudioEngine : IAudioEngine
         set
         {
             _delayBMs = Math.Clamp(value, 0, 1500);
-            if (_branchB is not null) _branchB.DelayLine.DelayMs = _delayBMs;
+            if (_branchB is { } branch) branch.DelayLine.DelayMs = _delayBMs;
         }
     }
 
     public float VolumeA
     {
         get => _volumeA;
-        set { _volumeA = Math.Clamp(value, 0f, 1.5f); if (_branchA is not null) _branchA.Volume = _volumeA; }
+        set { _volumeA = Math.Clamp(value, 0f, 1.5f); if (_branchA is { } branch) branch.Volume = _volumeA; }
     }
 
     public float VolumeB
     {
         get => _volumeB;
-        set { _volumeB = Math.Clamp(value, 0f, 1.5f); if (_branchB is not null) _branchB.Volume = _volumeB; }
+        set { _volumeB = Math.Clamp(value, 0f, 1.5f); if (_branchB is { } branch) branch.Volume = _volumeB; }
     }
 
     public bool MutedA
     {
         get => _mutedA;
-        set { _mutedA = value; if (_branchA is not null) _branchA.Muted = _mutedA || _bypassBranchA; }
+        set { _mutedA = value; if (_branchA is { } branch) branch.Muted = _mutedA || _bypassBranchA; }
     }
 
     public bool MutedB
     {
         get => _mutedB;
-        set { _mutedB = value; if (_branchB is not null) _branchB.Muted = _mutedB || _bypassBranchB; }
+        set { _mutedB = value; if (_branchB is { } branch) branch.Muted = _mutedB || _bypassBranchB; }
     }
 
     public float BalanceA
     {
         get => _balanceA;
-        set { _balanceA = Math.Clamp(value, -1f, 1f); if (_branchA is not null) _branchA.Balance = _balanceA; }
+        set { _balanceA = Math.Clamp(value, -1f, 1f); if (_branchA is { } branch) branch.Balance = _balanceA; }
     }
 
     public float BalanceB
     {
         get => _balanceB;
-        set { _balanceB = Math.Clamp(value, -1f, 1f); if (_branchB is not null) _branchB.Balance = _balanceB; }
+        set { _balanceB = Math.Clamp(value, -1f, 1f); if (_branchB is { } branch) branch.Balance = _balanceB; }
     }
 
     public event EventHandler<AudioTelemetry>? TelemetryUpdated;
@@ -103,6 +103,7 @@ public sealed class DualAudioEngine : IAudioEngine
     {
         lock (_lifecycleLock)
         {
+            ObjectDisposedException.ThrowIf(_disposed, this);
             StopInternal();
 
             if (string.Equals(deviceAId, deviceBId, StringComparison.OrdinalIgnoreCase))
@@ -281,19 +282,19 @@ public sealed class DualAudioEngine : IAudioEngine
 
     private void EmitTelemetry(object? state)
     {
-        if (!IsRunning || _branchA is null || _branchB is null) return;
+        if (!IsRunning || _branchA is not { } branchA || _branchB is not { } branchB) return;
 
         var addedLatency = _bufferLatencyMs + Math.Max(_delayAMs, _delayBMs);
         TelemetryUpdated?.Invoke(this, new AudioTelemetry(
-            PeakA: _branchA.ConsumePeak(),
-            PeakB: _branchB.ConsumePeak(),
-            RmsA: _branchA.ConsumeRms(),
-            RmsB: _branchB.ConsumeRms(),
+            PeakA: branchA.ConsumePeak(),
+            PeakB: branchB.ConsumePeak(),
+            RmsA: branchA.ConsumeRms(),
+            RmsB: branchB.ConsumeRms(),
             TotalAddedLatencyMs: addedLatency,
-            BufferFillPercentA: _branchA.RingBuffer.FillPercent,
-            BufferFillPercentB: _branchB.RingBuffer.FillPercent,
-            UnderrunsA: _branchA.RingBuffer.Underruns,
-            UnderrunsB: _branchB.RingBuffer.Underruns));
+            BufferFillPercentA: branchA.RingBuffer.FillPercent,
+            BufferFillPercentB: branchB.RingBuffer.FillPercent,
+            UnderrunsA: branchA.RingBuffer.Underruns,
+            UnderrunsB: branchB.RingBuffer.Underruns));
     }
 
     private void StopInternal()

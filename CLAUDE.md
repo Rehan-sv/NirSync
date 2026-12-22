@@ -23,4 +23,5 @@ If `dotnet` reports no SDK, try `%USERPROFILE%\.dotnet\dotnet.exe`. Close NirSyn
 - Colours come from `Themes/Light.xaml` and `Themes/Dark.xaml`. Add each key to both and use `DynamicResource`, or live theme switching breaks.
 - Earpiece A is blue and earpiece B is orange everywhere. A positive offset delays A.
 - Windows can replace the acrylic blur with flat grey without telling the app, so `WindowTintBrush` has to look right over both.
+- Opening or listing audio devices can take seconds over Bluetooth. Call `NirSync.Audio` through `Task.Run`, never directly on the UI thread.
 - Controls animate through `FrameClock` and stop it once settled, so an idle window uses no CPU.

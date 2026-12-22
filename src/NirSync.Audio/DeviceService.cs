@@ -58,10 +58,12 @@ public sealed class DeviceService : IDeviceService, IMMNotificationClient
 
     private IReadOnlyList<AudioDeviceInfo> Enumerate(DataFlow flow, AudioDeviceFlow mappedFlow)
     {
+        // Own enumerator, so this can run on any thread
+        using var enumerator = new MMDeviceEnumerator();
         string? defaultId = null;
         try
         {
-            using var def = _enumerator.GetDefaultAudioEndpoint(flow, Role.Multimedia);
+            using var def = enumerator.GetDefaultAudioEndpoint(flow, Role.Multimedia);
             defaultId = def.ID;
         }
         catch
@@ -70,7 +72,7 @@ public sealed class DeviceService : IDeviceService, IMMNotificationClient
         }
 
         var result = new List<AudioDeviceInfo>();
-        var devices = _enumerator.EnumerateAudioEndPoints(flow, DeviceState.Active);
+        var devices = enumerator.EnumerateAudioEndPoints(flow, DeviceState.Active);
         foreach (var dev in devices)
         {
             using (dev)
@@ -92,7 +94,8 @@ public sealed class DeviceService : IDeviceService, IMMNotificationClient
         var channels = 2;
         try
         {
-            var fmt = device.AudioClient.MixFormat;
+            using var client = device.AudioClient;
+            var fmt = client.MixFormat;
             sampleRate = fmt.SampleRate;
             channels = fmt.Channels;
         }

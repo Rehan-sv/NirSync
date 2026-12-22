@@ -45,7 +45,7 @@ public partial class SyncWizardWindow : Window
             return;
         }
 
-        if (_mainVm.SelectedDeviceA is null || _mainVm.SelectedDeviceB is null || MicCombo.SelectedItem is not AudioDeviceInfo mic)
+        if (_mainVm.SelectedDeviceA is not { } deviceA || _mainVm.SelectedDeviceB is not { } deviceB || MicCombo.SelectedItem is not AudioDeviceInfo mic)
         {
             ShowResult("Choose Earpiece A, Earpiece B and a microphone first.", "WarningBrush");
             return;
@@ -54,18 +54,21 @@ public partial class SyncWizardWindow : Window
         _mainVm.SelectedMicDevice = mic;
         _running = true;
         _cts = new CancellationTokenSource();
+        var token = _cts.Token;
         StartBtn.Content = "Stop";
         ResultBanner.Visibility = Visibility.Collapsed;
         CancelBtn.IsEnabled = false;
         MicCombo.IsEnabled = false;
 
         // Pause dual engine briefly if active so chirps play cleanly without system audio
-        var wasRunning = _mainVm.IsRunning;
-        if (wasRunning)
-            _mainVm.ToggleEngineCommand.Execute(null);
-
+        var wasRunning = false;
         try
         {
+            await _mainVm.EngineSwitch; // it may still be connecting
+            wasRunning = _mainVm.IsRunning;
+            if (wasRunning)
+                await _mainVm.ToggleEngineCommand.ExecuteAsync(null);
+
             var runner = new CalibrationRunner();
             var progress = new Progress<CalibrationProgress>(p =>
             {
@@ -85,13 +88,13 @@ public partial class SyncWizardWindow : Window
                     (p.LastSnrDb > 0 ? $", signal {p.LastSnrDb:F1} dB" : string.Empty);
             });
 
-            var result = await runner.RunCalibrationAsync(
-                _mainVm.SelectedDeviceA.Id,
-                _mainVm.SelectedDeviceB.Id,
+            var result = await Task.Run(() => runner.RunCalibrationAsync(
+                deviceA.Id,
+                deviceB.Id,
                 mic.Id,
                 trialsPerDevice: 4,
                 progress: progress,
-                cancellationToken: _cts.Token);
+                cancellationToken: token));
 
             if (result.Success)
             {
@@ -118,7 +121,7 @@ public partial class SyncWizardWindow : Window
         finally
         {
             if (wasRunning && !_mainVm.IsRunning)
-                _mainVm.ToggleEngineCommand.Execute(null);
+                await _mainVm.ToggleEngineCommand.ExecuteAsync(null);
 
             _running = false;
             _cts?.Dispose();
