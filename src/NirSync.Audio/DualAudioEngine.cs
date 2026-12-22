@@ -15,7 +15,7 @@ namespace NirSync.Audio;
 public sealed class DualAudioEngine : IAudioEngine
 {
     private readonly object _lifecycleLock = new();
-    private WasapiCapture? _capture;
+    private SourceCapture? _capture;
     private OutputBranch? _branchA;
     private OutputBranch? _branchB;
     private Timer? _telemetryTimer;
@@ -118,9 +118,7 @@ public sealed class DualAudioEngine : IAudioEngine
                 var devA = _enumerator.GetDevice(deviceAId);
                 var devB = _enumerator.GetDevice(deviceBId);
 
-                _capture = useLoopbackCapture
-                    ? new EventLoopbackCapture(captureDevice)
-                    : new WasapiCapture(captureDevice, useEventSync: true);
+                _capture = new SourceCapture(captureDevice, useLoopbackCapture);
 
                 // Prevent screeching loopback feedback if capture source equals one of the target outputs
                 _bypassBranchA = useLoopbackCapture && string.Equals(captureDeviceId, deviceAId, StringComparison.OrdinalIgnoreCase);
@@ -307,7 +305,6 @@ public sealed class DualAudioEngine : IAudioEngine
         if (_capture is not null)
         {
             _capture.DataAvailable -= OnCaptureDataAvailable;
-            try { _capture.StopRecording(); } catch { }
             _capture.Dispose();
             _capture = null;
         }
@@ -334,7 +331,7 @@ public sealed class DualAudioEngine : IAudioEngine
 
     private sealed class OutputBranch : IDisposable
     {
-        private const double MinReserveMs = 30;
+        private const double MinReserveMs = 40;
         private const double ReserveShareOfLatency = 2.0 / 3;
 
         private readonly SteadyReader _reader;
