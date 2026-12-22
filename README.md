@@ -8,7 +8,7 @@
     <img alt="Platform" src="https://img.shields.io/badge/platform-Windows%2010%2F11%20(x64)-0078D4?style=flat-square" />
     <img alt=".NET 8" src="https://img.shields.io/badge/.NET-8.0-512BD4?style=flat-square" />
     <img alt="Version" src="https://img.shields.io/badge/release-v0.4.0-34D399?style=flat-square" />
-    <img alt="Tests" src="https://img.shields.io/badge/tests-14%20passing-10B981?style=flat-square" />
+    <img alt="Tests" src="https://img.shields.io/badge/tests-26%20passing-10B981?style=flat-square" />
     <img alt="License" src="https://img.shields.io/badge/status-open%20source-5BA4FF?style=flat-square" />
   </p>
 
@@ -43,7 +43,7 @@ Windows normally sends audio to **one** output device at a time. Its built-in Sh
 - **Log-Chirp Auto-Sync Wizard** — Plays Hann-windowed log-swept chirps (`250 Hz–5.5 kHz`) one earpiece at a time, correlates via radix-2 FFT with parabolic sub-sample precision, and rejects room-noise outliers with MAD median filtering.
 - **Saved Pair Profiles** — Save delays, volumes, and mute states for each pair of earpieces and reload them in one click.
 - **Clock Drift Tracking & Diagnostics** — Estimates clock skew (`ppm` / `ms per min`) across repeated syncs and exports a one-click markdown report for GitHub Issues.
-- **Obsidian Studio UI + System Tray** — Compact dark UI (`1020 × 700`), custom `NirSync` app icon, live `● LIVE` / `● READY` badge, built-in **Test Chimes**, **Sound Settings** shortcut, **Quick Guide**, and background tray mode.
+- **Glass UI + System Tray** — Translucent Windows 11 window that follows your light or dark setting, a timing dial you can drag, flick or nudge to a tenth of a millisecond, built-in **test chimes**, a guide, and background tray mode.
 
 ---
 
@@ -63,7 +63,7 @@ Requires Windows 10/11 and the **.NET 8 SDK**.
 # Restore & build
 dotnet build NirSync.sln -c Release
 
-# Run unit tests (14/14 DSP & persistence tests)
+# Run unit tests (DSP, persistence and device-picking tests)
 dotnet test NirSync.sln -c Release
 
 # Run the hardware dual-output probe CLI
@@ -110,7 +110,7 @@ Earpiece A      Earpiece B          (WASAPI shared + MMCSS Pro Audio)
 | [`src/NirSync.Sync`](src/NirSync.Sync) | `net8.0` | Pure DSP math: log-chirp generator, radix-2 FFT cross-correlation, MAD calibration, ppm drift tracker |
 | [`src/NirSync.Audio`](src/NirSync.Audio) | `net8.0-windows` | WASAPI capture/playback, lock-free ring buffer, smooth delay line, soft limiter, MMCSS helper, HFP detector, auto-sync runner |
 | [`src/NirSync.Probe`](src/NirSync.Probe) | `net8.0-windows` | CLI tool to list audio endpoints and test simultaneous dual playback |
-| [`src/NirSync.App`](src/NirSync.App) | `net8.0-windows` | Dark Obsidian Studio desktop UI (`WPF` + `CommunityToolkit.Mvvm` + system tray + Auto-Sync Wizard + Quick Guide) |
+| [`src/NirSync.App`](src/NirSync.App) | `net8.0-windows` | Glass-style desktop UI (`WPF` + `CommunityToolkit.Mvvm` + system tray + Auto-Sync Wizard + Quick Guide) |
 | [`tests/NirSync.Tests`](tests/NirSync.Tests) | `net8.0-windows` | xUnit tests covering chirp recovery (`±0.5 ms`), noise survival, outlier rejection, drift math, ring buffer safety, and persistence |
 
 ---
@@ -121,7 +121,7 @@ Earpiece A      Earpiece B          (WASAPI shared + MMCSS Pro Audio)
 |---|---|---|---|---|
 | Intel® Wireless Bluetooth® (Windows 11) | realme Buds Q2 Neo (`48 kHz 2ch`) | OnePlus Nord Buds 2r (`48 kHz 2ch`) | **Yes** | Verified live with YouTube via Speakers loopback |
 
-Have you tested another laptop + earpiece combo? Click **Live Diagnostics → Copy Report** inside NirSync and open a **[Hardware Compatibility Report](.github/ISSUE_TEMPLATE/hardware_report.md)**!
+Have you tested another laptop + earpiece combo? Click **Settings → Copy diagnostic report** inside NirSync and open a **[Hardware Compatibility Report](.github/ISSUE_TEMPLATE/hardware_report.md)**!
 
 ---
 

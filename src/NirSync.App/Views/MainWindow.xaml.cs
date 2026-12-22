@@ -1,7 +1,10 @@
 using System.ComponentModel;
 using System.Windows;
+using System.Windows.Controls.Primitives;
+using System.Windows.Input;
 using NirSync.App.Services;
 using NirSync.App.ViewModels;
+using NirSync.Core.Models;
 
 namespace NirSync.App.Views;
 
@@ -14,6 +17,7 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        GlassWindow.Attach(this);
         _viewModel = new MainViewModel();
         DataContext = _viewModel;
 
@@ -31,11 +35,7 @@ public partial class MainWindow : Window
     {
         if (_viewModel.SelectedDeviceA is null || _viewModel.SelectedDeviceB is null)
         {
-            System.Windows.MessageBox.Show(
-                "Please select both Earpiece A and Earpiece B before running auto-sync.",
-                "NirSync Auto-Sync",
-                MessageBoxButton.OK,
-                MessageBoxImage.Information);
+            _viewModel.ShowWarning("Choose Earpiece A and Earpiece B before running Auto-Sync.");
             return;
         }
 
@@ -47,6 +47,31 @@ public partial class MainWindow : Window
     {
         var guide = new QuickGuideWindow { Owner = this };
         guide.ShowDialog();
+    }
+
+    private void OnPairClick(object sender, RoutedEventArgs e)
+    {
+        if (sender is not FrameworkElement { DataContext: PairProfile pair }) return;
+        PairsToggle.IsChecked = false;
+        _viewModel.LoadProfileCommand.Execute(pair);
+    }
+
+    /// <summary>Moves keyboard focus into a popover as it opens.</summary>
+    private void OnPopoverOpened(object? sender, EventArgs e)
+    {
+        if (sender is Popup { Child: { } content })
+            content.MoveFocus(new TraversalRequest(FocusNavigationDirection.First));
+    }
+
+    protected override void OnPreviewKeyDown(KeyEventArgs e)
+    {
+        base.OnPreviewKeyDown(e);
+        if (e.Key != Key.Escape) return;
+        var open = new[] { PairsToggle, SettingsToggle }.FirstOrDefault(toggle => toggle.IsChecked == true);
+        if (open is null) return;
+        open.IsChecked = false;
+        open.Focus();
+        e.Handled = true;
     }
 
     protected override void OnClosing(CancelEventArgs e)

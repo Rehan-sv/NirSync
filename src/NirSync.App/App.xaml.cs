@@ -30,6 +30,8 @@ public partial class App : System.Windows.Application
             args.SetObserved();
         };
 
+        Services.ThemeService.Start();
+        Exit += (_, _) => Services.ThemeService.Stop();
         base.OnStartup(e);
     }
 

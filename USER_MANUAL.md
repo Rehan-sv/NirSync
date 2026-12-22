@@ -57,29 +57,29 @@ dotnet run --project src/NirSync.App
 1. **Connect both earpieces**
    - Open **Windows Settings → Bluetooth & devices** (`Win + I`).
    - Connect **Earpiece A** and **Earpiece B** so both show **Connected**.
-   - In **NirSync**, click **`Refresh`** in the top bar.
+   - In **NirSync**, click the refresh icon in the top bar.
 
 2. **Pick your Windows Audio Output**
-   - Click **`Sound Settings`** inside NirSync.
+   - In NirSync, open **`Settings`** and click **`Open Windows sound settings`**.
    - Under **Output**, pick:
      - **`Speakers (Realtek(R) Audio)`** *(quick test mode — turn laptop speaker volume down low, **do NOT mute**)*, **OR**
      - **`CABLE Input (VB-Audio Virtual Cable)`** *(best mode — see [Section 4](#4-silent-laptop-speakers-setup-vb-cable--recommended))*.
    - **Important:** Do **NOT** leave Windows output set to one of your earbuds — otherwise that earbud gets direct Windows audio and NirSync cannot delay it!
 
-3. **Configure NirSync dropdowns**
-   - **Audio Source:** Same device you selected in Windows Sound Settings (`Speakers` or `CABLE Input`).
-   - **Earpiece A (You):** Your first earpiece — pick the **`[48kHz 2ch]`** entry.
-   - **Earpiece B (Friend):** Your second earpiece — pick the **`[48kHz 2ch]`** entry.
-   - ⚠️ **Always skip** any device labeled **`[16kHz 1ch, HFP - Avoid]`**. That is low-quality mono call audio.
+3. **Choose your devices in NirSync**
+   - **Play audio from:** Same device you selected in Windows Sound Settings (`Speakers` or `CABLE Input`).
+   - **Earpiece A (You):** Your first earpiece — pick the **48 kHz stereo** entry.
+   - **Earpiece B (Friend):** Your second earpiece — pick the **48 kHz stereo** entry.
+   - ⚠️ **Always skip** any device marked **Call mode, low quality**. That is low-quality mono call audio.
 
-4. **Verify with `Test Chimes`**
-   - Click **`Test Chimes`** in the top bar.
+4. **Verify with the test chimes**
+   - Click the music note icon in the top bar.
    - You should hear a soft **440 Hz** tone in **Earpiece A**, followed by a **554 Hz** tone in **Earpiece B**.
 
 5. **Start Live Sync**
    - Click the blue **`Start Sync`** button.
-   - The status pill switches to green **`● LIVE`**.
-   - Play YouTube, Spotify, VLC, or any app — both VU meters should bounce together!
+   - A green dot appears beside the status text at the bottom.
+   - Play YouTube, Spotify, VLC, or any app — both level bars should bounce together!
 
 ---
 
@@ -91,7 +91,7 @@ Windows stops loopback capture if you mute physical speakers. Using **VB-Cable**
 2. Extract the zip, right-click **`VBCABLE_Setup_x64.exe`**, and choose **Run as administrator**.
 3. Click **Install Driver** and reboot Windows once.
 4. In Windows **Sound Settings**, set **Output** to **`CABLE Input (VB-Audio Virtual Cable)`**.
-5. In **NirSync**, click **`Refresh`** and set **Audio Source** to **`CABLE Input (VB-Audio Virtual Cable)`**.
+5. In **NirSync**, click the refresh icon and set **Play audio from** to **`CABLE Input (VB-Audio Virtual Cable)`**.
 6. Click **`Start Sync`** — enjoy completely silent laptop speakers and full delay control on both earpieces!
 
 ---
@@ -99,20 +99,20 @@ Windows stops loopback capture if you mute physical speakers. Using **VB-Cable**
 ## 5. Manual Sync vs Auto-Sync Wizard
 
 ### Manual Sync (Fastest — 10 Seconds)
-Use the **Manual Sync Offset** slider or fine-tune buttons (`-10 ms`, `-1 ms`, `Reset 0 ms`, `+1 ms`, `+10 ms`):
+Drag or flick the timing dial, scroll over it, or use the buttons beside the number (`−10`, `−1`, `+1`, `+10`). With the dial selected, the arrow keys move it by 1 ms, or 0.1 ms with `Shift` held:
 
 | What you hear | What to do |
 |---|---|
-| **Earpiece A** plays first, **B** lags behind | Slide **RIGHT (`Delay A →`)** or tap **`+10 ms` / `+1 ms`** to delay A so B catches up |
-| **Earpiece B** plays first, **A** lags behind | Slide **LEFT (`← Delay B`)** or tap **`-10 ms` / `-1 ms`** to delay B so A catches up |
-| Almost synced, tiny echo left | Tap **`+1 ms`** or **`-1 ms`** until both hit as one crisp sound |
-| Start over | Click **`Reset 0 ms`** |
+| **Earpiece A** plays first, **B** lags behind | Drag the dial **left** or tap **`+10` / `+1`** to delay A so B catches up |
+| **Earpiece B** plays first, **A** lags behind | Drag the dial **right** or tap **`−10` / `−1`** to delay B so A catches up |
+| Almost synced, tiny echo left | Tap **`+1`** or **`−1`** until both hit as one crisp sound |
+| Start over | Click **`Reset`** |
 
 ### Auto-Sync Wizard (Automatic via Laptop Mic)
-1. Click **`Auto-Sync`** in the top bar.
+1. Click **`Auto-Sync`** beside the timing dial.
 2. In the **Microphone** dropdown, pick your laptop's **built-in mic** (e.g. `Microphone Array (Intel® Smart Sound Technology...)`).
    - ⚠️ **Never pick a Bluetooth headset mic** — opening it forces headphones into muffled `16 kHz` mono call mode!
-3. Click **`Start Calibration`**.
+3. Click **`Start`**.
 4. Keep the room quiet while NirSync checks the noise floor.
 5. Hold **Earpiece A** close to your laptop mic while it plays 4 short sweeps.
 6. When prompted, hold **Earpiece B** close to your laptop mic for 4 short sweeps.
@@ -123,21 +123,22 @@ Use the **Manual Sync Offset** slider or fine-tune buttons (`-10 ms`, `-1 ms`, `
 ## 6. Using Controls & Studio Features
 
 - **Volume (`0%–150%`):** Adjust each friend's loudness independently.
-- **Mute / Muted:** Toggles one earpiece cleanly without stopping the other (button turns red when muted).
-- **Balance (`-100` to `+100`):** Shift audio Left/Right independently per earpiece (handy if sharing one earbud!).
-- **Buffer Latency (`20–200 ms`):** Lower = less lip-sync delay for movies; higher = smoother on busy CPUs or weak Bluetooth connections. Stop & start sync to apply a buffer change.
-- **Added Latency readout:** Total extra latency (`Buffer + |Offset|`) displayed in the top-right card.
-- **Live Diagnostics tab:** Shows OS, runtime, selected devices, sample-rate mismatches, SNR, buffer fill, underruns, and clock drift (`ppm` / `ms per min`). Click **`Copy Report`** to share easily.
-- **`?` Button:** Opens the built-in Quick Guide inside the app anytime.
+- **Mute:** Click the speaker icon to silence one earpiece without stopping the other (it turns red when muted).
+- **Balance:** Shift audio left or right independently per earpiece (handy if sharing one earbud!). Double-click to centre it.
+- **Buffer (`20–200 ms`, under Settings):** Lower = less lip-sync delay for movies; higher = smoother on busy CPUs or weak Bluetooth connections. Stop & start sync to apply a buffer change.
+- **Total delay readout:** Total extra latency (`Buffer + |Offset|`), shown at the bottom right.
+- **Diagnostics:** **Settings** shows clock drift and buffer health. **`Copy diagnostic report`** there copies the full report: OS, runtime, selected devices, sample-rate mismatches, SNR, buffer fill, underruns, and clock drift (`ppm` / `ms per min`).
+- **`?` Button:** Opens the built-in guide inside the app anytime.
+- **Light and dark:** NirSync follows your Windows setting.
 
 ---
 
 ## 7. Saving & Loading Pair Profiles
 
-1. Once your two earpieces sound perfectly locked, open the **`Saved Pair Profiles`** tab at the bottom.
-2. Type a friendly name (for example: `Movie Night` or `realme + OnePlus`).
+1. Once your two earpieces sound perfectly locked, open **`Saved pairs`** in the top bar.
+2. Type a name if you like (for example: `Movie Night` or `realme + OnePlus`).
 3. Click **`Save`**.
-4. Next time: select the profile → click **`Load`** → click **`Start Sync`**.
+4. Next time: open **`Saved pairs`**, click the pair, then click **`Start Sync`**.
 5. Profiles are saved locally at:
    `%LocalAppData%\NirSync\profiles.json`
 
@@ -171,11 +172,11 @@ NirSync.Probe.exe
 
 | Problem | Fix |
 |---|---|
-| **Only one earpiece plays audio** | Make sure **NirSync** is open and showing green **`● LIVE`**. If Windows output is set directly to one earpiece, switch Windows output to **`Speakers`** (or **`CABLE Input`**) and click **Stop Sync → Start Sync**. |
-| **Audio sounds muffled / mono / robotic** | You selected a **`[16kHz 1ch, HFP - Avoid]`** endpoint or opened a Bluetooth mic. Switch to the **`[48kHz 2ch]`** device and use your laptop's built-in mic for Auto-Sync. |
-| **One earpiece still lags even after dragging the slider** | If **Audio Source** equals one of your earpieces, **Mirror Mode** prevents echo by bypassing NirSync for that earpiece — so NirSync can only delay the *other* one. Set Windows output & Audio Source to **`Speakers`** or **`CABLE Input`**. |
-| **Crackling or audio dropouts** | Raise **Buffer Latency** from `60 ms` to `80–120 ms`, then click **Stop Sync → Start Sync**. |
+| **Only one earpiece plays audio** | Make sure **NirSync** is open and showing the green dot at the bottom. If Windows output is set directly to one earpiece, switch Windows output to **`Speakers`** (or **`CABLE Input`**) and click **Stop Sync → Start Sync**. |
+| **Audio sounds muffled / mono / robotic** | You selected a device marked **Call mode** or opened a Bluetooth mic. Switch to the **48 kHz stereo** entry and use your laptop's built-in mic for Auto-Sync. |
+| **One earpiece still lags even after dragging the dial** | If **Play audio from** equals one of your earpieces, **Mirror Mode** prevents echo by bypassing NirSync for that earpiece — so NirSync can only delay the *other* one. Set Windows output and **Play audio from** to **`Speakers`** or **`CABLE Input`**. |
+| **Crackling or audio dropouts** | Open **Settings** and raise **Buffer** from `60 ms` to `80–120 ms`, then click **Stop Sync → Start Sync**. |
 | **No sound when Speakers are muted** | Windows mutes WASAPI loopback when the speaker endpoint is muted. Keep speaker volume low (e.g. `2%`) or switch to **VB-Cable** (`CABLE Input`). |
 | **Auto-Sync fails to detect chirps** | Turn both earpieces' volume up slightly, move them closer to the laptop mic (2–5 cm), reduce room noise, and ensure the **built-in laptop mic** is selected. |
 | **Sync slowly drifts apart after 20–40 min** | Two Bluetooth earbuds have slightly different internal clocks (typical `5–50 ppm`). Nudge by `±1 ms` or re-run **Auto-Sync**. |
-| **App fails to start / unexpected error** | Check the automatic crash log at `%LocalAppData%\NirSync\crash.log` and attach it to a GitHub Issue along with **Live Diagnostics → Copy Report**. |
+| **App fails to start / unexpected error** | Check the automatic crash log at `%LocalAppData%\NirSync\crash.log` and attach it to a GitHub Issue along with **Settings → Copy diagnostic report**. |

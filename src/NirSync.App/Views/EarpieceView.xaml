@@ -1,0 +1,73 @@
+<UserControl x:Class="NirSync.App.Views.EarpieceView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:c="clr-namespace:NirSync.App.Controls"
+             x:Name="Self">
+    <StackPanel Margin="20,18,20,18">
+        <Grid Margin="0,0,0,12">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition/>
+            </Grid.ColumnDefinitions>
+            <TextBlock Text="{Binding Title, ElementName=Self}" Style="{StaticResource Heading}"
+                       Foreground="{Binding Accent, ElementName=Self}"/>
+            <c:LevelMeter Grid.Column="1" Margin="16,2,0,0" VerticalAlignment="Center"
+                          Level="{Binding Level, ElementName=Self}" Fill="{Binding Accent, ElementName=Self}"/>
+        </Grid>
+
+        <ComboBox Style="{StaticResource DevicePicker}" ItemsSource="{Binding RenderDevices}"
+                  SelectedItem="{Binding SelectedDevice, ElementName=Self}"
+                  AutomationProperties.Name="{Binding Title, ElementName=Self}"/>
+
+        <Grid Margin="0,14,0,10">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition/>
+                <ColumnDefinition Width="46"/>
+            </Grid.ColumnDefinitions>
+            <ToggleButton IsChecked="{Binding IsMuted, ElementName=Self}" AutomationProperties.Name="Mute"
+                          Margin="-4,0,6,0" ToolTip="Mute">
+                <ToggleButton.Style>
+                    <Style TargetType="ToggleButton" BasedOn="{StaticResource IconButton}">
+                        <Setter Property="Content" Value="&#xE767;"/>
+                        <Setter Property="FontSize" Value="17"/>
+                        <Style.Triggers>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter Property="Content" Value="&#xE74F;"/>
+                                <Setter Property="Foreground" Value="{DynamicResource DangerBrush}"/>
+                            </Trigger>
+                        </Style.Triggers>
+                    </Style>
+                </ToggleButton.Style>
+            </ToggleButton>
+            <c:CapsuleSlider Grid.Column="1" Minimum="0" Maximum="150" SmallChange="1" LargeChange="10"
+                             Value="{Binding Volume, ElementName=Self}" AutomationProperties.Name="Volume">
+                <c:CapsuleSlider.Style>
+                    <Style TargetType="c:CapsuleSlider" BasedOn="{StaticResource {x:Type c:CapsuleSlider}}">
+                        <Setter Property="Fill" Value="{Binding VolumeFill, ElementName=Self}"/>
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding IsMuted, ElementName=Self}" Value="True">
+                                <Setter Property="Fill" Value="{DynamicResource ControlHoverBrush}"/>
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </c:CapsuleSlider.Style>
+            </c:CapsuleSlider>
+            <TextBlock Grid.Column="2" Text="{Binding Volume, ElementName=Self, StringFormat={}{0:F0}%}" Style="{StaticResource Body}"
+                       Typography.NumeralAlignment="Tabular" TextAlignment="Right" VerticalAlignment="Center"/>
+        </Grid>
+
+        <Grid>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition/>
+                <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+            <TextBlock Text="Left" Style="{StaticResource Caption}" VerticalAlignment="Center"/>
+            <c:DragSlider Grid.Column="1" Minimum="-100" Maximum="100" ResetValue="0" SmallChange="5" LargeChange="20" Margin="12,0"
+                          Value="{Binding Balance, ElementName=Self}" AutomationProperties.Name="Balance"
+                          ToolTip="Balance. Double-click to centre it."/>
+            <TextBlock Grid.Column="2" Text="Right" Style="{StaticResource Caption}" VerticalAlignment="Center"/>
+        </Grid>
+    </StackPanel>
+</UserControl>
