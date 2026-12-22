@@ -53,6 +53,8 @@ Windows normally sends audio to **one** output device at a time. Its built-in Sh
 1. Download and run **`NirSync-Setup-0.5.0.exe`** (from Releases, or build it locally with [`build_release.ps1`](build_release.ps1)).
 2. Check **Create a desktop shortcut** and launch **NirSync**.
 
+> **Windows warns you about the installer?** It is not code-signed yet, so SmartScreen may show "Windows protected your PC". If you downloaded it from the [NirSync Releases page](https://github.com/Nirlepb/NirSync/releases), click **More info → Run anyway**. If the message names a virus or threat, do not run the file; [open an issue](https://github.com/Nirlepb/NirSync/issues) instead.
+
 ### Option 2 — Portable Zip
 Unzip **`NirSync-Portable-0.5.0.zip`** and double-click `app\NirSync.exe`.
 
