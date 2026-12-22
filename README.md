@@ -9,7 +9,7 @@
     <img alt=".NET 8" src="https://img.shields.io/badge/.NET-8.0-512BD4?style=flat-square" />
     <img alt="Version" src="https://img.shields.io/badge/release-v0.5.4-34D399?style=flat-square" />
     <img alt="Tests" src="https://img.shields.io/badge/tests-48%20passing-10B981?style=flat-square" />
-    <img alt="License" src="https://img.shields.io/badge/status-open%20source-5BA4FF?style=flat-square" />
+    <img alt="License" src="https://img.shields.io/badge/license-all%20rights%20reserved-5BA4FF?style=flat-square" />
   </p>
 
   <p>
@@ -146,3 +146,9 @@ Want to change the code?
 2. One issue per task, one branch per task, open a Pull Request.
 3. Run `dotnet test NirSync.sln -c Release` before submitting.
 4. GitHub Actions ([`.github/workflows/build.yml`](.github/workflows/build.yml)) builds, tests, and uploads Windows artifacts automatically on every push and PR.
+
+---
+
+## Copyright
+
+Copyright (c) 2026 Boddupally Nirlep. All rights reserved. NirSync is free to download and use. See [`LICENSE`](LICENSE).

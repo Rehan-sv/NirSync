@@ -7,7 +7,8 @@
 [Setup]
 AppName=NirSync
 AppVersion=0.5.4
-AppPublisher=NirSync Contributors
+AppPublisher=Boddupally Nirlep
+AppCopyright=Copyright (c) 2026 Boddupally Nirlep
 DefaultDirName={autopf}\NirSync
 DefaultGroupName=NirSync
 OutputDir=output
