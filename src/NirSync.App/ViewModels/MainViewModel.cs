@@ -355,8 +355,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             LastSyncedUtc = DateTime.UtcNow
         };
 
-        _store.SaveProfile(profile);
-        ReloadProfiles();
+        if (!TryChangeProfiles(() => _store.SaveProfile(profile))) return;
         NewProfileName = string.Empty;
         StatusText = $"Saved '{profile.Name}'";
     }
@@ -386,9 +385,23 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     [RelayCommand]
     private void DeleteProfile(PairProfile profile)
     {
-        _store.DeleteProfile(profile.Id);
-        ReloadProfiles();
-        StatusText = $"Deleted '{profile.Name}'";
+        if (TryChangeProfiles(() => _store.DeleteProfile(profile.Id)))
+            StatusText = $"Deleted '{profile.Name}'";
+    }
+
+    private bool TryChangeProfiles(Action change)
+    {
+        try
+        {
+            change();
+            ReloadProfiles();
+            return true;
+        }
+        catch (Exception ex) when (ex is System.IO.IOException or UnauthorizedAccessException)
+        {
+            ShowWarning($"Couldn't update your saved pairs: {ex.Message}");
+            return false;
+        }
     }
 
     [RelayCommand]
@@ -443,8 +456,15 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     private void CopyDiagnosticReport()
     {
         RefreshDiagnostics();
-        System.Windows.Clipboard.SetText(DiagnosticText);
-        StatusText = "Diagnostic report copied to clipboard.";
+        try
+        {
+            System.Windows.Clipboard.SetText(DiagnosticText);
+            StatusText = "Diagnostic report copied to clipboard.";
+        }
+        catch (System.Runtime.InteropServices.ExternalException)
+        {
+            ShowWarning("Another app is using the clipboard. Try copying again.");
+        }
     }
 
     public void ApplySyncResult(SyncResult result)

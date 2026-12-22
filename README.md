@@ -7,7 +7,7 @@
   <p>
     <img alt="Platform" src="https://img.shields.io/badge/platform-Windows%2010%2F11%20(x64)-0078D4?style=flat-square" />
     <img alt=".NET 8" src="https://img.shields.io/badge/.NET-8.0-512BD4?style=flat-square" />
-    <img alt="Version" src="https://img.shields.io/badge/release-v0.5.1-34D399?style=flat-square" />
+    <img alt="Version" src="https://img.shields.io/badge/release-v0.5.2-34D399?style=flat-square" />
     <img alt="Tests" src="https://img.shields.io/badge/tests-29%20passing-10B981?style=flat-square" />
     <img alt="License" src="https://img.shields.io/badge/status-open%20source-5BA4FF?style=flat-square" />
   </p>
@@ -50,13 +50,13 @@ Windows normally sends audio to **one** output device at a time. Its built-in Sh
 ## Quick Start
 
 ### Option 1 — Install (Recommended)
-1. Download and run **`NirSync-Setup-0.5.1.exe`** (from Releases, or build it locally with [`build_release.ps1`](build_release.ps1)).
+1. Download and run **`NirSync-Setup-0.5.2.exe`** (from Releases, or build it locally with [`build_release.ps1`](build_release.ps1)).
 2. Check **Create a desktop shortcut** and launch **NirSync**.
 
 > **Windows warns you about the installer?** It is not code-signed yet, so SmartScreen may show "Windows protected your PC". If you downloaded it from the [NirSync Releases page](https://github.com/Nirlepb/NirSync/releases), click **More info → Run anyway**. If the message names a virus or threat, do not run the file; [open an issue](https://github.com/Nirlepb/NirSync/issues) instead.
 
 ### Option 2 — Portable Zip
-Unzip **`NirSync-Portable-0.5.1.zip`** and double-click `app\NirSync.exe`.
+Unzip **`NirSync-Portable-0.5.2.zip`** and double-click `app\NirSync.exe`.
 
 ### Option 3 — Build from Source
 Requires Windows 10/11 and the **.NET 8 SDK**.
@@ -127,7 +127,7 @@ Have you tested another laptop + earpiece combo? Click **Settings → Copy diagn
 
 ---
 
-## Known Limitations (v0.5.1)
+## Known Limitations (v0.5.2)
 
 - **Windows only** — macOS, Linux, and Android are out of scope for v1.
 - **Adapter support varies** — Some older Bluetooth adapters cannot stream A2DP stereo to two classic Bluetooth earpieces simultaneously. Run `NirSync.Probe` first (Bluetooth + Wired/USB works on any PC).

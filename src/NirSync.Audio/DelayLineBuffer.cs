@@ -1,18 +1,24 @@
 namespace NirSync.Audio;
 
 /// <summary>
-/// Allocation-free stereo/multi-channel millisecond delay line with smooth
-/// crossfade when delay time changes live (prevents clicks and pops while dragging slider).
+/// Allocation-free delay line. When the delay changes it crossfades from the old position to the
+/// new one, so the sound neither clicks nor bends in pitch while the dial moves.
 /// </summary>
 public sealed class DelayLineBuffer
 {
+    private const int SpareFrames = 4;
+    private const double CrossfadeMs = 20;
+
     private readonly float[] _buffer;
     private readonly int _channels;
     private readonly int _sampleRate;
     private readonly int _maxFrames;
+    private readonly int _fadeFrames;
     private int _writeFrame;
 
-    private double _currentDelayFrames;
+    private int _delayFrames;
+    private int _nextDelayFrames;
+    private int _fadePosition;
     private double _targetDelayFrames;
 
     public DelayLineBuffer(int sampleRate, int channels, double maxDelayMs = 1500.0)
@@ -23,11 +29,12 @@ public sealed class DelayLineBuffer
 
         _sampleRate = sampleRate;
         _channels = channels;
-        _maxFrames = (int)Math.Ceiling(sampleRate * maxDelayMs / 1000.0) + 4;
+        _maxFrames = (int)Math.Ceiling(sampleRate * maxDelayMs / 1000.0) + SpareFrames;
+        _fadeFrames = Math.Max(1, (int)(sampleRate * CrossfadeMs / 1000));
         _buffer = new float[_maxFrames * _channels];
     }
 
-    public double MaxDelayMs => (_maxFrames - 4) * 1000.0 / _sampleRate;
+    public double MaxDelayMs => (_maxFrames - SpareFrames) * 1000.0 / _sampleRate;
 
     public double DelayMs
     {
@@ -35,16 +42,18 @@ public sealed class DelayLineBuffer
         set
         {
             var clampedMs = Math.Clamp(value, 0.0, MaxDelayMs);
-            var frames = clampedMs * _sampleRate / 1000.0;
-            Volatile.Write(ref _targetDelayFrames, frames);
+            Volatile.Write(ref _targetDelayFrames, clampedMs * _sampleRate / 1000.0);
         }
     }
+
+    private int TargetFrames => (int)Math.Round(Volatile.Read(ref _targetDelayFrames));
 
     public void Clear()
     {
         Array.Clear(_buffer, 0, _buffer.Length);
         _writeFrame = 0;
-        _currentDelayFrames = Volatile.Read(ref _targetDelayFrames);
+        _fadePosition = 0;
+        _delayFrames = _nextDelayFrames = TargetFrames;
     }
 
     /// <summary>
@@ -53,59 +62,44 @@ public sealed class DelayLineBuffer
     public void ProcessInPlace(Span<float> interleaved, int sampleCount)
     {
         var frameCount = sampleCount / _channels;
-        var target = Volatile.Read(ref _targetDelayFrames);
-
-        // Smooth ramp (~20 ms time constant) eliminates zipper noise while adjusting slider
-        var maxStepPerFrame = Math.Max(0.25, 0.02);
+        var target = TargetFrames;
 
         for (var f = 0; f < frameCount; f++)
         {
-            var diff = target - _currentDelayFrames;
-            if (Math.Abs(diff) <= 0.01)
-            {
-                _currentDelayFrames = target;
-            }
-            else if (Math.Abs(diff) > _sampleRate * 0.05)
-            {
-                // Large jump (e.g. applying auto-sync result): snap smoothly across small step
-                _currentDelayFrames += Math.Sign(diff) * Math.Min(Math.Abs(diff), 8.0);
-            }
-            else
-            {
-                _currentDelayFrames += Math.Clamp(diff, -maxStepPerFrame, maxStepPerFrame);
-            }
+            if (_nextDelayFrames == _delayFrames) _nextDelayFrames = target;
 
-            var readPos = _writeFrame - _currentDelayFrames;
-            if (readPos < 0) readPos += _maxFrames;
-            var r0 = (int)readPos;
-            var r1 = r0 + 1;
-            if (r1 >= _maxFrames) r1 = 0;
-            var frac = (float)(readPos - r0);
-
-            var baseIdx = f * _channels;
-            var writeBase = _writeFrame * _channels;
-            var readBase0 = r0 * _channels;
-            var readBase1 = r1 * _channels;
-
-            for (var c = 0; c < _channels; c++)
-            {
-                var input = interleaved[baseIdx + c];
-                _buffer[writeBase + c] = input;
-
-                if (_currentDelayFrames < 0.05)
-                {
-                    interleaved[baseIdx + c] = input;
-                }
-                else
-                {
-                    var s0 = _buffer[readBase0 + c];
-                    var s1 = _buffer[readBase1 + c];
-                    interleaved[baseIdx + c] = s0 + (s1 - s0) * frac;
-                }
-            }
+            var frame = interleaved.Slice(f * _channels, _channels);
+            frame.CopyTo(_buffer.AsSpan(_writeFrame * _channels));
+            ReadDelayed(frame);
 
             _writeFrame++;
             if (_writeFrame >= _maxFrames) _writeFrame = 0;
         }
+    }
+
+    private void ReadDelayed(Span<float> frame)
+    {
+        var from = StartOfFrame(_delayFrames);
+        if (_nextDelayFrames == _delayFrames)
+        {
+            _buffer.AsSpan(from, _channels).CopyTo(frame);
+            return;
+        }
+
+        var to = StartOfFrame(_nextDelayFrames);
+        _fadePosition++;
+        var mix = (float)_fadePosition / _fadeFrames;
+        for (var c = 0; c < _channels; c++)
+            frame[c] = _buffer[from + c] + (_buffer[to + c] - _buffer[from + c]) * mix;
+
+        if (_fadePosition < _fadeFrames) return;
+        _delayFrames = _nextDelayFrames;
+        _fadePosition = 0;
+    }
+
+    private int StartOfFrame(int delayFrames)
+    {
+        var frame = _writeFrame - delayFrames;
+        return (frame < 0 ? frame + _maxFrames : frame) * _channels;
     }
 }
