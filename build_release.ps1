@@ -1,5 +1,5 @@
 # Builds, tests, and publishes NirSync Release binaries (win-x64).
-# If Inno Setup 6 is installed, also compiles installer/NirSync-Setup-0.5.2.exe.
+# If Inno Setup 6 is installed, also compiles installer/NirSync-Setup-0.5.3.exe.
 
 $ErrorActionPreference = "Stop"
 $Root = Split-Path -Parent $MyInvocation.MyCommand.Path

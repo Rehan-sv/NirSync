@@ -31,6 +31,7 @@ public partial class App : System.Windows.Application
         Services.ThemeService.Start();
         Exit += (_, _) => Services.ThemeService.Stop();
         base.OnStartup(e);
+        Services.LaunchAnimation.Show(() => new Views.MainWindow());
     }
 
     /// <summary>One message at a time: a repeating error would otherwise bury the app in popups.</summary>
