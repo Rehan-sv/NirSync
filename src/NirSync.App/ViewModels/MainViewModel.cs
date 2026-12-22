@@ -19,6 +19,9 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     private readonly DriftTracker _driftTracker = new();
     private readonly DispatcherTimer _saveTimer = new() { Interval = TimeSpan.FromMilliseconds(400) };
     private readonly DateTime _sessionStartUtc = DateTime.UtcNow;
+    private readonly CoalescingRunner _refresh;
+    private static readonly TimeSpan EngineCloseTimeout = TimeSpan.FromSeconds(3);
+    private Task _engineSwitch = Task.CompletedTask;
     private AudioTelemetry? _lastTelemetry;
 
     // What the user picked. Kept apart from the current selection, which falls back to
@@ -65,6 +68,12 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 
     public SyncResult? LastSyncResult { get; private set; }
 
+    /// <summary>True while the devices are being opened, before <see cref="IsRunning"/> turns on.</summary>
+    public bool IsStarting { get; private set; }
+
+    /// <summary>The start or stop in progress, or a finished task.</summary>
+    public Task EngineSwitch => _engineSwitch;
+
     public bool HasOffset => Math.Abs(OffsetMs) >= 0.05;
     public bool HasNoProfiles => Profiles.Count == 0;
     public string OffsetMagnitude => Math.Abs(OffsetMs).ToString("F1");
@@ -83,28 +92,21 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         _deviceService = new DeviceService();
         _engine = new DualAudioEngine();
         _store = new JsonProfileStore();
+        _refresh = new CoalescingRunner(LoadDevicesAsync);
 
         _deviceService.DevicesChanged += (_, _) =>
-            System.Windows.Application.Current?.Dispatcher.BeginInvoke(RefreshDevices);
+            System.Windows.Application.Current?.Dispatcher.BeginInvoke(() => _ = RefreshDevicesAsync());
 
         _engine.TelemetryUpdated += OnTelemetryUpdated;
         _engine.StatusChanged += (_, msg) =>
             System.Windows.Application.Current?.Dispatcher.BeginInvoke(() => StatusText = msg);
         _engine.DeviceLost += (_, msg) =>
-            System.Windows.Application.Current?.Dispatcher.BeginInvoke(() =>
-            {
-                _engine.Stop();
-                IsRunning = false;
-                LevelA = 0;
-                LevelB = 0;
-                StatusText = msg;
-                ShowWarning(msg);
-            });
+            System.Windows.Application.Current?.Dispatcher.BeginInvoke(() => _ = HandleDeviceLostAsync(msg));
 
         _saveTimer.Tick += (_, _) => SaveNow();
         LoadSavedState();
-        RefreshDevices();
         RefreshDiagnostics();
+        _ = RefreshDevicesAsync();
     }
 
     partial void OnOffsetMsChanged(double value)
@@ -157,7 +159,24 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     partial void OnIsRunningChanged(bool value) => OnPropertyChanged(nameof(ToggleButtonText));
 
     [RelayCommand]
-    public void RefreshDevices()
+    private Task RefreshDevicesAsync() => _refresh.RunAsync();
+
+    /// <summary>Asking Windows about its devices can take most of a second, so it happens off the UI thread.</summary>
+    private async Task LoadDevicesAsync()
+    {
+        try
+        {
+            var (renders, captures) = await Task.Run(() =>
+                (_deviceService.GetRenderDevices(), _deviceService.GetCaptureDevices()));
+            ShowDevices(renders, captures);
+        }
+        catch (Exception ex)
+        {
+            ShowWarning($"Could not read your audio devices: {ex.Message}");
+        }
+    }
+
+    private void ShowDevices(IReadOnlyList<AudioDeviceInfo> renders, IReadOnlyList<AudioDeviceInfo> captures)
     {
         // While audio is playing, keep showing the devices it is playing on.
         var captureId = IsRunning ? SelectedCaptureDevice?.Id : _wantedCaptureId;
@@ -165,17 +184,11 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         var deviceBId = IsRunning ? SelectedDeviceB?.Id : _wantedBId;
         var micId = IsRunning ? SelectedMicDevice?.Id : _wantedMicId;
 
-        var renders = _deviceService.GetRenderDevices();
-        var captures = _deviceService.GetCaptureDevices();
-
         _selectingAutomatically = true;
         try
         {
-            RenderDevices.Clear();
-            foreach (var d in renders) RenderDevices.Add(d);
-
-            CaptureDevices.Clear();
-            foreach (var d in captures) CaptureDevices.Add(d);
+            ReplaceIfChanged(RenderDevices, renders);
+            ReplaceIfChanged(CaptureDevices, captures);
 
             SelectedCaptureDevice = renders.FirstOrDefault(d => d.Id == captureId)
                 ?? renders.FirstOrDefault(d => d.IsVirtualCable)
@@ -197,53 +210,82 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         RefreshDiagnostics();
     }
 
-    [RelayCommand]
-    public void ToggleEngine()
+    /// <summary>Leaves an unchanged list alone, so an open menu is not rebuilt under the pointer.</summary>
+    private static void ReplaceIfChanged(ObservableCollection<AudioDeviceInfo> shown, IReadOnlyList<AudioDeviceInfo> found)
     {
-        if (IsRunning)
-        {
-            _engine.Stop();
-            IsRunning = false;
-            LevelA = 0;
-            LevelB = 0;
-            BufferHealthText = "Not running";
-            StatusText = "Stopped";
-            UpdateAddedLatency();
-            RefreshDiagnostics();
-            return;
-        }
+        if (shown.SequenceEqual(found)) return;
+        shown.Clear();
+        foreach (var device in found) shown.Add(device);
+    }
 
-        if (SelectedCaptureDevice is null || SelectedDeviceA is null || SelectedDeviceB is null)
+    [RelayCommand]
+    private Task ToggleEngineAsync()
+    {
+        // The tray menu can ask again while a Bluetooth device is still opening
+        if (_engineSwitch.IsCompleted) _engineSwitch = IsRunning ? StopEngineAsync() : StartEngineAsync();
+        return _engineSwitch;
+    }
+
+    private async Task StopEngineAsync()
+    {
+        ShowStopped("Stopping…");
+        await Task.Run(_engine.Stop);
+        StatusText = "Stopped";
+        BufferHealthText = "Not running";
+        UpdateAddedLatency();
+        RefreshDiagnostics();
+    }
+
+    private async Task HandleDeviceLostAsync(string message)
+    {
+        ShowStopped(message);
+        ShowWarning(message);
+        try
+        {
+            await Task.Run(_engine.Stop);
+        }
+        catch (Exception ex)
+        {
+            message = $"{message} ({ex.Message})";
+        }
+        // Again, because a start that was just finishing may have marked it running
+        ShowStopped(message);
+        ShowWarning(message);
+    }
+
+    private void ShowStopped(string status)
+    {
+        IsRunning = false;
+        LevelA = 0;
+        LevelB = 0;
+        StatusText = status;
+    }
+
+    private async Task StartEngineAsync()
+    {
+        if (SelectedCaptureDevice is not { } source || SelectedDeviceA is not { } deviceA || SelectedDeviceB is not { } deviceB)
         {
             ShowWarning("Choose an audio source, Earpiece A and Earpiece B first.");
             return;
         }
 
-        if (SelectedDeviceA.Id == SelectedDeviceB.Id)
+        if (deviceA.Id == deviceB.Id)
         {
             ShowWarning("Earpiece A and Earpiece B must be two different devices.");
             return;
         }
 
+        StatusText = "Connecting to your earpieces…";
+        IsStarting = true;
         try
         {
-            _engine.DelayAMs = OffsetMs > 0 ? OffsetMs : 0;
-            _engine.DelayBMs = OffsetMs < 0 ? -OffsetMs : 0;
-            _engine.VolumeA = (float)(VolumeA / 100.0);
-            _engine.VolumeB = (float)(VolumeB / 100.0);
-            _engine.MutedA = MutedA;
-            _engine.MutedB = MutedB;
-            _engine.BalanceA = (float)(BalanceA / 100.0);
-            _engine.BalanceB = (float)(BalanceB / 100.0);
+            ApplyControlsToEngine();
+            var (useLoopback, bufferMs) = (UseLoopbackCapture, BufferLatencyMs);
+            await Task.Run(() => _engine.Start(source.Id, deviceA.Id, deviceB.Id,
+                useLoopbackCapture: useLoopback, bufferLatencyMs: bufferMs));
 
-            _engine.Start(
-                SelectedCaptureDevice.Id,
-                SelectedDeviceA.Id,
-                SelectedDeviceB.Id,
-                useLoopbackCapture: UseLoopbackCapture,
-                bufferLatencyMs: BufferLatencyMs);
-
-            IsRunning = true;
+            ApplyControlsToEngine(); // the controls stay live while the devices open
+            IsRunning = _engine.IsRunning;
             EvaluateWarnings();
             QueueSave();
         }
@@ -253,6 +295,22 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             StatusText = $"Failed to start: {ex.Message}";
             ShowWarning($"Could not start dual output: {ex.Message}");
         }
+        finally
+        {
+            IsStarting = false;
+        }
+    }
+
+    private void ApplyControlsToEngine()
+    {
+        _engine.DelayAMs = OffsetMs > 0 ? OffsetMs : 0;
+        _engine.DelayBMs = OffsetMs < 0 ? -OffsetMs : 0;
+        _engine.VolumeA = (float)(VolumeA / 100.0);
+        _engine.VolumeB = (float)(VolumeB / 100.0);
+        _engine.MutedA = MutedA;
+        _engine.MutedB = MutedB;
+        _engine.BalanceA = (float)(BalanceA / 100.0);
+        _engine.BalanceB = (float)(BalanceB / 100.0);
     }
 
     [RelayCommand]
@@ -345,12 +403,13 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         StatusText = "Playing test chime on Earpiece A (440 Hz)…";
         try
         {
-            await CalibrationRunner.PlayTestToneAsync(SelectedDeviceA.Id, 440.0, 500);
-            if (SelectedDeviceB is not null && SelectedDeviceB.Id != SelectedDeviceA.Id)
+            var (deviceA, deviceB) = (SelectedDeviceA, SelectedDeviceB);
+            await Task.Run(() => CalibrationRunner.PlayTestToneAsync(deviceA.Id, 440.0, 500));
+            if (deviceB is not null && deviceB.Id != deviceA.Id)
             {
                 StatusText = "Playing test chime on Earpiece B (554 Hz)…";
                 await Task.Delay(120);
-                await CalibrationRunner.PlayTestToneAsync(SelectedDeviceB.Id, 554.37, 500);
+                await Task.Run(() => CalibrationRunner.PlayTestToneAsync(deviceB.Id, 554.37, 500));
                 StatusText = "Test chimes complete — did you hear A then B cleanly?";
             }
             else
@@ -522,7 +581,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     public void Dispose()
     {
         if (_saveTimer.IsEnabled) SaveNow();
-        _engine.Dispose();
+        Task.Run(_engine.Dispose).Wait(EngineCloseTimeout); // closed on the kind of thread that opened it
         _deviceService.Dispose();
     }
 }

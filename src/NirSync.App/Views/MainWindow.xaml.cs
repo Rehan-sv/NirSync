@@ -76,7 +76,7 @@ public partial class MainWindow : Window
 
     protected override void OnClosing(CancelEventArgs e)
     {
-        if (!_forceExit && _viewModel.IsRunning)
+        if (!_forceExit && (_viewModel.IsRunning || _viewModel.IsStarting))
         {
             e.Cancel = true;
             Hide();
